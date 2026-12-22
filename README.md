@@ -69,7 +69,7 @@ The planned host is **Cloudflare Pages**. Deployment settings and the first-depl
 - Build command: `npm run build`
 - Build output: `dist`
 
-Do not connect the production branch to an unverified preview or merge development changes into `main) until the checks and review are complete.
+Do not connect the production branch to an unverified preview or merge development changes into `main` until the checks and review are complete.
 
 ## Project documentation
 
