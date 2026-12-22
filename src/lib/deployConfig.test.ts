@@ -481,9 +481,9 @@ describe('Cloudflare Pages _headers', () => {
   const rules: { pattern: string; headers: Map<string, string> }[] = [];
   let current: { pattern: string; headers: Map<string, string> } | undefined;
 
-  for (const line of raw.split(/\\r?\\n/)) {
+  for (const line of raw.split(/\r?\n/)) {
     if (!line.trim() || line.trimStart().startsWith('#')) continue;
-    if (/^\\s/.test(line)) {
+    if (/^\s/.test(line)) {
       if (!current) throw new Error('Header directive without a route');
       const separator = line.indexOf(':');
       if (separator < 1) throw new Error('Invalid Cloudflare header directive');
