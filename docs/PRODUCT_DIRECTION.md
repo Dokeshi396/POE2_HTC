@@ -1,19 +1,50 @@
-# Product direction: personal PoE2 crafting assistant
+# Product direction: EXILE CRAFT
 
-## Purpose
+## Product type
 
-Build a more approachable Path of Exile 2 crafting assistant for one owner and a small invited group of friends. The project is based on the owner's fork of POE2 How To Craft (POE2 HTC).
+EXILE CRAFT is a focused web application for planning and executing Path of Exile 2 item crafts. It is not a public-facing content website, a community portal, or a marketing landing page.
 
-The goal is not to replace the proven crafting mathematics. The goal is to make it easier to decide what item to craft, define the desired result, understand the available routes, and follow a plan while crafting.
+The primary experience is the crafting workspace. A user opens one URL and can immediately start choosing an item, setting target modifiers, calculating craft routes, or continuing an item already in progress.
 
-## Product principles
+The application is intended for one owner and a small number of friends. It should not require user accounts, profiles, a database, or collaborative editing.
 
-1. Preserve the existing solver. Reuse the POE2 HTC engine and optimizer wherever their behaviour is correct and covered by tests. Do not fork or duplicate probability logic without a demonstrated need.
-2. One target model, two ways to create it. Automatic recommendations and manual selection must produce the same target representation and use the same solver.
-3. Explain recommendations. Every recommended modifier or combination should explain which build requirement it serves. Do not label a modifier universally best.
-4. Be honest about certainty. Distinguish exact game-data calculations from measured assumptions, estimates, unsupported mechanics, and incomplete searches.
-5. Keep the first version simple to operate. Prefer a static client-side app, local workspace persistence, shareable URLs, and protected hosting. Do not add a user database or collaborative editing unless a real need appears.
-6. Protect the stable version. Develop and validate on develop; reserve main for the deployable version.
+## Non-negotiable product priorities
+
+1. Correctness of game data, modifier constraints, probabilities, and craft recommendations.
+2. A comfortable and understandable workflow that does not require the player to know every modifier in advance.
+3. Fast access: open the app link and reach the crafting workspace immediately.
+4. Clear explanations for recommendations, constraints, probabilities, uncertainty, and next actions.
+5. Preserve the proven POE2 HTC engine and optimizer wherever their behaviour is correct and covered by tests.
+6. Keep the application easy to deploy and maintain.
+
+## Experience principles
+
+- No marketing homepage, advertising, public user profiles, social feed, account registration, or unnecessary navigation.
+- Open directly into the main crafting workspace. First-use help should be contextual and dismissible, not a blocking onboarding sequence.
+- Desktop-first information density, while remaining fully usable on mobile and tablet.
+- Keep the current item, target, route, and crafting progress visible without excessive page changes.
+- Use consistent names and tooltips for PoE2-specific mechanics; do not hide important restrictions behind icons alone.
+- Prefer inline validation and explanations before calculation rather than errors discovered only after pressing Calculate.
+- Persist the user's local workspace between visits and support explicit share links for a craft.
+- Optional install-to-desktop / home-screen support may be added later. Do not claim offline operation until caching and data freshness have been tested.
+
+## Main workflows
+
+### 1. Manual craft planning
+
+The player selects a base and item level, searches the modifier pool, chooses tiers, and defines alternatives where any one of several modifiers is acceptable. The app validates item level, prefix/suffix slots, families, sources, runes, fractures, and other constraints before solving.
+
+### 2. Guided and automatic target selection
+
+The player describes what the item is meant to do, or selects a supported build context. The app proposes candidate modifiers and target combinations with explanations. The player can edit every suggestion. The resulting target must use the exact same representation and solver as the manual workflow.
+
+### 3. Continue an existing item
+
+The player imports or enters the item they currently hold, chooses what they still want, and receives a plan from the real current state.
+
+### 4. Craft along
+
+The app presents the next action, lets the player record the actual in-game result, and recalculates from the updated item. The app must distinguish an action it recommends from an action the player has confirmed as completed.
 
 ## Existing functionality to preserve
 
@@ -30,59 +61,53 @@ The current POE2 HTC code already contains substantial parts of the manual workf
 
 These features should be inspected and reused, not rebuilt in parallel.
 
-## Main product gaps
+## Architecture
 
-### 1. Guided target creation
+- **Game data:** existing versioned patch data and refresh pipeline.
+- **Crafting engine:** existing `packages/engine`; authority for game mechanics and probability calculations.
+- **Optimizer:** existing `packages/optimizer`; route search and expected-cost policy.
+- **Target builder:** one shared target representation created by manual selection or guided recommendations.
+- **Recommendation layer:** separate, explainable ranking and compatibility logic. It must not duplicate probability calculations.
+- **Craft-along UI:** user-confirmed item state passed to existing planning logic.
+- **Workspace and sharing:** existing local persistence and URL codec; version the wire format when new fields change craft semantics.
 
-The current modifier picker is powerful but assumes the player already knows what they want. Add a guided start that helps a player describe the purpose of the item before presenting technical modifier choices.
+## Hosting and access
 
-Possible contexts include skill or build archetype, damage mechanic and damage type, defensive priorities, required attributes or resistances, budget, and current progression.
+The product should be deployed as a static single-page web application. Cloudflare Pages is the preferred initial host because the core engine runs in the browser and the repository already builds to `dist/` with Vite.
 
-The first version should use explicit player choices and transparent rules. Avoid pretending that the app can evaluate a whole build from incomplete information.
+Initial deployment settings:
 
-### 2. Automatic modifier recommendations
+- Build command: `npm run build`.
+- Build output directory: `dist`.
+- Production branch: `main`.
+- Preview deployments: branches and pull requests, especially `develop`.
 
-Create a recommendation layer that proposes candidate modifiers and target combinations based on the selected context.
+The first usable release should use a direct app URL with no login. This is the lowest-friction setup for the owner and a few friends. A URL that is merely shared privately is not an access-control mechanism; if restricted entry is later required, enable Cloudflare Access with an email allowlist. Craft share links and application access control are separate concerns.
 
-Recommendations must be grounded in current patch data; respect item base, item level, slot limits, and modifier compatibility; explain the reason for each suggestion; show trade-offs; allow the player to edit every selection; and never silently replace an explicit requirement.
-
-### 3. Improved manual builder
-
-Keep full manual control and make it easier to use: search and filter modifiers; choose exact tiers or a minimum acceptable tier; add alternatives to a target slot; mark required, optional, and forbidden modifiers; reorder priorities; see compatibility warnings before computing; and keep the chosen target editable after recommendations.
-
-### 4. Craft-along workflow
-
-After a route is selected, provide a guided step-by-step view. Let the player record the actual result of each in-game action and recalculate from the current item state. Reuse the existing from-item solver where possible.
-
-## Proposed architecture
-
-- Game data: existing versioned patch data and refresh pipeline.
-- Crafting engine: existing packages/engine; authoritative rules and probability calculations.
-- Optimizer: existing packages/optimizer; route search and expected-cost policy.
-- Target builder: shared target representation created from manual or guided input.
-- Recommendation layer: separate, explainable ranking and compatibility logic. It must not duplicate probability calculations.
-- Craft-along UI: user-confirmed item state passed to existing planning logic.
-- Workspace and sharing: extend the existing workspace codec only when new persistent fields are introduced; version the URL format when semantics change.
+The core crafting experience must not depend on Vercel. The existing Vercel-only feedback endpoint is non-essential; either remove its optional UI from the app or port it to Cloudflare Pages Functions only if feedback becomes useful. No backend or database is required for core crafting.
 
 ## Delivery sequence
 
-### Phase 0 — Repository and deployment foundation
-- Keep the original main unchanged.
-- Use develop for integration work.
-- Add product documentation and identify the existing extension points.
-- Configure preview and production deployments only after the hosting account is connected.
+### Phase 0 — Development foundation
+- Keep the upstream repository and `main` unchanged until changes are reviewed.
+- Use `develop` for integration work.
+- Document the code extension points and product boundaries.
+- Enable CI verification on `develop` and pull requests.
+- Connect Cloudflare Pages and publish a preview before any production release.
 
-### Phase 1 — UX foundation
-- Establish the intended navigation and terminology.
+### Phase 1 — App experience
+- Make the crafting workspace the immediate entry point.
+- Remove public-site clutter and non-essential actions from the app shell.
 - Improve first-use guidance around the existing Plan and Item workflows.
-- Make the manual target builder easier to understand without changing solver semantics.
+- Improve modifier search, filters, tier explanations, validation, and responsive layout without changing solver semantics.
 - Add or update interaction, accessibility, and responsive-layout tests.
 
 ### Phase 2 — Recommendation MVP
-- Start with a small, transparent set of build contexts.
-- Recommend modifiers using explicit rules and current item data.
+- Start with a small, transparent set of well-defined build/item contexts.
+- Recommend modifiers using explicit rules and current patch data.
+- Explain the utility and trade-offs for every recommendation.
 - Let the player edit the generated target.
-- Test recommendations against representative item bases and patch data.
+- Test that generated targets produce the same plans as manually entered equivalent targets.
 
 ### Phase 3 — Craft-along
 - Show one actionable step at a time.
@@ -90,11 +115,11 @@ After a route is selected, provide a guided step-by-step view. Let the player re
 - Recalculate from the resulting item state.
 - Clearly separate recommended actions from actions already performed.
 
-### Phase 4 — Private sharing and release
-- Enable preview deployments from develop.
-- Protect the production site for the owner and invited friends.
-- Publish from main after verification.
-- Keep shareable craft links separate from site access control.
+### Phase 4 — Quality and convenience
+- Add a compact data/version status and clear stale-data warnings.
+- Consider install-to-desktop / home-screen support after the core experience is stable.
+- Add offline support only if patch data, market prices, updates, and Web Workers can be cached and invalidated safely.
+- Consider access allowlisting only if direct-link access proves insufficient.
 
 ## Engineering and release rules
 
@@ -103,11 +128,12 @@ After a route is selected, provide a guided step-by-step view. Let the player re
 - Do not claim a change is verified unless CI or an equivalent local run confirms it.
 - Do not change the shipped game patch or probability weights without traceable evidence.
 - Keep AGPL-3.0 notices and provide access to the corresponding source for the network-served modified version.
-- Treat the current patch data and all market prices as versioned inputs, not timeless facts.
+- Treat patch data and market prices as versioned inputs, not timeless facts.
+- Do not introduce a database, server-side solver, or account system without a demonstrated requirement.
 
-## Open product decisions
+## Working assumptions
 
-- Confirm the final product name and visual identity before changing all branding.
-- Start with Russian UI wording; consider English as a later locale if useful to invited friends.
-- Choose and connect the hosting provider before configuring production publishing.
-- Decide later whether recommendation contexts should begin with a small curated set of archetypes or allow fully custom build profiles.
+- Working product name: EXILE CRAFT.
+- Initial interface language: Russian; the codebase and data identifiers may remain English.
+- Desktop is the primary interaction target; responsive mobile use is still required.
+- One user owns the workspace. Friends can open shared app and craft URLs; real-time co-editing is out of scope.
