@@ -2,8 +2,14 @@ name: CI
 
 on:
   push:
-    branches: [ beta, main ]
-  pull_request:
+    branches: [ develop, beta, main ]
+  workflow_dispatch:
+
+# Pushes to the PR's head branch are sufficient: their commit checks also appear on the PR.
+# Avoid a second pull_request run for the same commit, and supersede stale checks on new pushes.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   verify:
@@ -53,7 +59,7 @@ jobs:
       # The only tests in this repo that run in a real browser. jsdom has no layout engine, no Web
       # Worker, no CSP enforcement and no real fetch, so the whole class of failure that ships as "the
       # page loads and nothing happens" was invisible to the other 1,264 tests. Chromium only, to keep
-      # this step short; the suite serves dist/ with vercel.json's real headers (e2e/serve-dist.mjs).
+      # this step short; the suite serves dist/ with the Cloudflare Pages headers copied to dist/_headers (e2e/serve-dist.mjs).
       - name: Install Chromium for Playwright
         run: npx playwright install chromium --with-deps
 

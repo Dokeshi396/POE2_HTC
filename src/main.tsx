@@ -6,7 +6,6 @@ import { initSentry, ErrorBoundary } from "./lib/sentry"
 import { ErrorFallback } from "./ErrorFallback"
 import { PREFS_PREFIX } from "./lib/currencyPrefs"
 import { installTranslateGuard } from "./lib/translateGuard"
-import { Analytics } from '@vercel/analytics/react';
 
 // Off unless VITE_SENTRY_DSN was set at BUILD time; loads in its own chunk when it is.
 initSentry();
@@ -33,7 +32,6 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <ErrorBoundary fallback={<ErrorFallback />}>
       <App />
-      <Analytics />
     </ErrorBoundary>
   </React.StrictMode>,
 )

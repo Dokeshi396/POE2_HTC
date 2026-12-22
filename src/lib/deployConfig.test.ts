@@ -152,7 +152,7 @@ describe('index.html says what the page is without JavaScript', () => {
   });
 
   it('names the product and what it does', () => {
-    expect(visibleText).toMatch(/POE2HTC/);
+    expect(visibleText).toMatch(/EXILE CRAFT/);
     expect(visibleText).toMatch(/Path of Exile 2/);
     expect(visibleText).toMatch(/craft/i);
   });
@@ -469,4 +469,65 @@ describe('the streamer refresh bot cannot merge quietly either', () => {
   });
 
   describePrStep(wf);
+});
+
+
+/**
+ * Cloudflare Pages is the planned host for EXILE CRAFT. These assertions cover the exact _headers
+ * file copied to dist/, independently of the retained upstream Vercel configuration.
+ */
+describe('Cloudflare Pages _headers', () => {
+  const raw = readFileSync('public/_headers', 'utf8');
+  const rules: { pattern: string; headers: Map<string, string> }[] = [];
+  let current: { pattern: string; headers: Map<string, string> } | undefined;
+
+  for (const line of raw.split(/\r?\n/)) {
+    if (!line.trim() || line.trimStart().startsWith('#')) continue;
+    if (/^\s/.test(line)) {
+      if (!current) throw new Error('Header directive without a route');
+      const separator = line.indexOf(':');
+      if (separator < 1) throw new Error('Invalid Cloudflare header directive');
+      current.headers.set(line.slice(0, separator).trim().toLowerCase(), line.slice(separator + 1).trim());
+    } else {
+      current = { pattern: line.trim(), headers: new Map() };
+      rules.push(current);
+    }
+  }
+
+  const headersFor = (path: string) => {
+    const headers = new Map<string, string>();
+    for (const rule of rules) {
+      const matches = rule.pattern === '/*'
+        ? path.startsWith('/')
+        : rule.pattern.endsWith('/*')
+          ? path.startsWith(rule.pattern.slice(0, -1))
+          : path === rule.pattern;
+      if (matches) for (const [key, value] of rule.headers) headers.set(key, value);
+    }
+    return headers;
+  };
+
+  it('ships a restrictive CSP on every route', () => {
+    const csp = headersFor('/').get('content-security-policy') ?? '';
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("worker-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).not.toContain('localhost');
+  });
+
+  it('sets baseline security and indexing headers', () => {
+    const headers = headersFor('/');
+    expect(headers.get('x-content-type-options')).toBe('nosniff');
+    expect(headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+    expect(headers.get('x-robots-tag')).toBe('noindex, nofollow');
+  });
+
+  it('revalidates the app shell and caches hashed static assets immutably', () => {
+    const rootCache = headersFor('/').get('cache-control') ?? '';
+    const assetCache = headersFor('/static/json/mods-a1b2c3d4.json').get('cache-control') ?? '';
+    expect(rootCache).toContain('max-age=0');
+    expect(rootCache).toContain('must-revalidate');
+    expect(assetCache).toContain('max-age=31536000');
+    expect(assetCache).toContain('immutable');
+  });
 });
