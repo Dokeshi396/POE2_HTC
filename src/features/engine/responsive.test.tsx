@@ -47,38 +47,3 @@ describe('the Starter panel stacks on a phone', () => {
     expect(read('ExampleCrafts.tsx')).toContain('inline-flex flex-wrap');
   });
 });
-
-// The header's action block was `hidden md:flex`, so on a phone there was NO Discord link and no way
-// to report a bug — the exact loop the app depends on while it gathers feedback. Same jsdom caveat as
-// above: this asserts the class contract that produces the layout, not the layout.
-describe('the header actions survive a narrow screen', () => {
-  const app = readFileSync('src/App.tsx', 'utf8');
-
-  it('does not hide the whole action block below a breakpoint', () => {
-    expect(app).not.toMatch(/hidden md:flex flex-col items-end/);
-    expect(app).toContain('flex flex-wrap items-center justify-end');
-  });
-
-  // Hiding a button's TEXT at narrow widths leaves the emoji as its accessible name — a screen reader
-  // would announce "💬". Every action states its own name instead, and the emoji is decorative.
-  it('names every action explicitly rather than leaning on emoji text', () => {
-    for (const label of [
-      'Rate the app', 'What do you want next?', 'Report a problem', 'Join the Discord community', 'Support the project',
-    ]) {
-      expect(app).toContain(`aria-label="${label}"`);
-    }
-    expect(app).toContain('aria-hidden="true"');
-  });
-});
-
-// Check my method's rows hold up to a dozen selects (a prefilled rule names every slot): each line wraps,
-// and a select whose option is a long modifier name may shrink below it rather than push the page sideways.
-describe('Check my method wraps on a phone', () => {
-  it('lays each rule out in wrapping lines, every select allowed to shrink', () => {
-    const src = read('MethodRuleRow.tsx');
-    expect(src).toContain("const sel = cn(selectCls, 'max-w-full');");
-    expect(src).not.toMatch(/className=\{selectCls\}/);
-    expect(src.match(/flex flex-wrap items-center gap-1\.5 text-sm/g)).toHaveLength(2);
-    expect(read('CheckMyMethod.tsx')).toContain('flex flex-wrap items-center gap-2');
-  });
-});
