@@ -6,7 +6,7 @@ This document maps product work to existing POE2 HTC modules. It is an implement
 
 | Concern | Existing location | Reuse / extension |
 |---|---|---|
-| App shell | `src/App.tsx`, `index.html` | Make the crafting workspace the immediate entry point; remove public-site and community clutter that does not help crafting. |
+| App shell | `src/App.tsx`, `index.html` | **Implemented:** workspace-first shell, EXILE CRAFT title, Russian document metadata and a crawler fallback; public community / promotional controls removed. The guide can open without unmounting `EngineLab`. Verify headers and behaviour on a real Cloudflare preview. |
 | Plan tab orchestration | `src/features/engine/EngineLab.tsx` | Add guided entry points here only after the flow is designed; keep the long-lived `useLabCraft` state mounted. |
 | Base, item level, budget, picker | `src/features/engine/LabSetup.tsx` | Improve visual hierarchy and explanations; avoid moving solver state into the component. |
 | Modifier candidate rows | `src/features/engine/ModColumn.tsx` | Reuse tier selectors and add controls; add filters only with tests. |
@@ -48,14 +48,15 @@ Inspect the existing `CraftAlong` feature, `craftAlong` state helpers, item impo
 - Cloudflare Pages can host the Vite static build directly. Current build settings: `npm run build`, output directory `dist`, production branch `main`; other branches can receive preview deployments.
 - The project is AGPL-3.0. Preserve license and attribution notices and make the modified corresponding source available to remote users as required by the license.
 
-## First implementation order
+## Implementation status and next order
 
-1. Establish preview deployments and confirm CI on `develop`.
-2. Simplify the app shell and make the crafting workspace the immediate entry point.
-3. Improve first-use guidance for the existing manual flow without altering solver behaviour.
-4. Implement a small explainable recommendation MVP for a limited number of well-defined item/build contexts.
-5. Test that generated targets produce the same plans as manually entered equivalent targets.
-6. Add craft-along improvements only after auditing the existing implementation.
+1. **Done:** establish the `develop` integration branch, draft PR, and automated CI workflow.
+2. **Done:** replace the public-facing shell with the EXILE CRAFT workspace-first shell and remove unrelated promotional controls.
+3. **In progress:** establish a Cloudflare Pages preview and verify the deployed security / cache headers and browser behaviour. Production remains on `main`; do not merge without explicit owner approval.
+4. **Next:** improve first-use guidance for the existing manual flow without altering solver behaviour.
+5. **Later:** implement a small explainable recommendation MVP for limited, well-defined item/build contexts.
+6. **Later:** test that generated targets produce the same plans as manually entered equivalent targets.
+7. **Later:** add craft-along improvements only after auditing the existing implementation.
 
 ## Validation requirements
 
