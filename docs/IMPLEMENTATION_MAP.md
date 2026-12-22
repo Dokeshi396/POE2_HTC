@@ -6,11 +6,12 @@ This document maps product work to existing POE2 HTC modules. It is an implement
 
 | Concern | Existing location | Reuse / extension |
 |---|---|---|
+| App shell | `src/App.tsx`, `index.html` | Make the crafting workspace the immediate entry point; remove public-site and community clutter that does not help crafting. |
 | Plan tab orchestration | `src/features/engine/EngineLab.tsx` | Add guided entry points here only after the flow is designed; keep the long-lived `useLabCraft` state mounted. |
-| Base, item level, budget, picker | `src/features/engine/LabSetup.tsx` | Extend layout and explanatory copy; avoid moving solver state into the component. |
+| Base, item level, budget, picker | `src/features/engine/LabSetup.tsx` | Improve visual hierarchy and explanations; avoid moving solver state into the component. |
 | Modifier candidate rows | `src/features/engine/ModColumn.tsx` | Reuse tier selectors and add controls; add filters only with tests. |
 | Candidate and slot state | `src/features/engine/useLabCraft.ts` | Existing `addTarget`, `startAlternative`, and `patchTarget` operations already create the solver target list. |
-| Target rendering and editing | `src/features/engine/LabTargets.tsx` | Reuse for the editable target summary; add clearer required/optional/forbidden language only when backed by actual solver semantics. |
+| Target rendering and editing | `src/features/engine/LabTargets.tsx` | Reuse for the editable target summary; add clearer labels only when backed by actual solver semantics. |
 | Slot grouping and compatibility | `src/lib/targetSlots.ts` | Authoritative app-side rules for alternatives, slot counts, and add-block reasons. Reuse rather than duplicate. |
 | Shared target type | `src/lib/engineTypes.ts` | `TargetInput` and `CraftGoal` are the shared target representation. |
 | Persistence and share URLs | `src/lib/workspace.ts` | Extend the workspace codec only when new persistent fields are introduced; bump the wire format when new fields change craft semantics. |
@@ -41,16 +42,20 @@ Inspect the existing `CraftAlong` feature, `craftAlong` state helpers, item impo
 - `TargetInput` alternatives share a slot identifier; they are not multiple modifiers that must all land.
 - Slot caps apply to slots, not the number of alternative candidates.
 - The existing workspace URL format intentionally refuses unknown versions when semantics might otherwise be lost.
-- The original project includes only one server function, `api/feedback.ts`, used by optional rating / suggestion UI. The core crafting engine runs in the browser. This matters when choosing static hosting.
+- The original project includes only one server function, `api/feedback.ts`, used by optional rating / suggestion UI. The core crafting engine runs in the browser. The feedback endpoint is non-essential and can be removed or ported only if still needed.
+- Initial use is single-user. Local workspace persistence and shareable plan URLs are sufficient; do not build authentication, profiles, server storage, or real-time collaboration.
+- A public app URL is acceptable initially. Sharing the app URL and sharing a specific craft plan are separate features. Add email allowlisting only if actual misuse becomes a concern.
+- Cloudflare Pages can host the Vite static build directly. Current build settings: `npm run build`, output directory `dist`, production branch `main`; other branches can receive preview deployments.
 - The project is AGPL-3.0. Preserve license and attribution notices and make the modified corresponding source available to remote users as required by the license.
 
 ## First implementation order
 
 1. Establish preview deployments and confirm CI on `develop`.
-2. Improve first-use guidance for the existing manual flow without altering solver behaviour.
-3. Implement a small explainable recommendation MVP for a limited number of well-defined item/build contexts.
-4. Test that generated targets produce the same plans as manually entered equivalent targets.
-5. Add craft-along improvements only after auditing the existing implementation.
+2. Simplify the app shell and make the crafting workspace the immediate entry point.
+3. Improve first-use guidance for the existing manual flow without altering solver behaviour.
+4. Implement a small explainable recommendation MVP for a limited number of well-defined item/build contexts.
+5. Test that generated targets produce the same plans as manually entered equivalent targets.
+6. Add craft-along improvements only after auditing the existing implementation.
 
 ## Validation requirements
 
