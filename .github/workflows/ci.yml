@@ -3,14 +3,12 @@ name: CI
 on:
   push:
     branches: [ develop, beta, main ]
-  pull_request:
   workflow_dispatch:
 
-# Push and pull_request both fire for commits on the same in-repo PR branch. Share one
-# concurrency group so newer commits supersede stale queued / running checks instead of building
-# every intermediate commit twice.
+# Pushes to the PR's head branch are sufficient: their commit checks also appear on the PR.
+# Avoid a second pull_request run for the same commit, and supersede stale checks on new pushes.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: ci-${{ github.workflow }}-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
