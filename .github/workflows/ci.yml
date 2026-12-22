@@ -4,6 +4,7 @@ on:
   push:
     branches: [ develop, beta, main ]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   verify:
