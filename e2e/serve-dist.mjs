@@ -1,8 +1,6 @@
-// Serves `dist/` with the Cloudflare Pages headers shipped in `dist/_headers`.
-// `vite preview` does not apply the _headers file, so a smoke suite run behind it would miss
-// production CSP failures (for example, a blocked Web Worker makes every craft stop computing).
-// Read the generated file rather than restating its values here, so the browser tests exercise the
-// exact header rules that Cloudflare Pages will receive.
+// Serves dist/ with the Cloudflare Pages headers shipped in dist/_headers.
+// vite preview does not apply the _headers file, so browser smoke tests must use this server.
+// Read the generated file rather than restating values, keeping tests tied to deployed config.
 
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -19,12 +17,12 @@ if (!existsSync(headerFile)) {
 /** Parse Cloudflare Pages _headers syntax: a route line followed by indented Header: value lines. */
 const rules = [];
 let current = null;
-for (const rawLine of readFileSync(headerFile, 'utf8').split(/\\r?\\n/)) {
+for (const rawLine of readFileSync(headerFile, 'utf8').split(/\r?\n/)) {
   if (!rawLine.trim() || rawLine.trimStart().startsWith('#')) continue;
-  if (/^\\s/.test(rawLine)) {
-    if (!current) throw new Error(`Header directive without a route: ${rawLine}`);
+  if (/^\s/.test(rawLine)) {
+    if (!current) throw new Error('Header directive without a route: ' + rawLine);
     const separator = rawLine.indexOf(':');
-    if (separator < 1) throw new Error(`Invalid Cloudflare header directive: ${rawLine}`);
+    if (separator < 1) throw new Error('Invalid Cloudflare header directive: ' + rawLine);
     current.headers.push([rawLine.slice(0, separator).trim(), rawLine.slice(separator + 1).trim()]);
   } else {
     current = { pattern: rawLine.trim(), headers: [] };
@@ -32,8 +30,15 @@ for (const rawLine of readFileSync(headerFile, 'utf8').split(/\\r?\\n/)) {
   }
 }
 
-const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');
-const matches = (pattern, path) => new RegExp(`^${pattern.split('*').map(escapeRegex).join('.*')}$`).test(path);
+// The project's patterns are /* and /static/*; support exact paths and one trailing wildcard.
+const matches = (pattern, path) => {
+  if (pattern === '/*') return path.startsWith('/');
+  if (pattern.endsWith('/*')) {
+    const prefix = pattern.slice(0, -1);
+    return path.startsWith(prefix);
+  }
+  return pattern === path;
+};
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -51,7 +56,7 @@ const server = createServer((req, res) => {
   if (path.startsWith('/_vercel/insights/')) {
     if (path.endsWith('.js')) {
       res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
-      res.end('/* analytics stub: the real script is platform-served */\\n');
+      res.end('/* analytics stub: the real script is platform-served */\n');
     } else {
       res.writeHead(204).end();
     }
@@ -65,7 +70,7 @@ const server = createServer((req, res) => {
     }
   }
 
-  const rel = normalize(path === '/' ? '/index.html' : path).replace(/^(\\.\\.[/\\\\])+/, '');
+  const rel = normalize(path === '/' ? '/index.html' : path).replace(/^(\.\.[/\\])+/, '');
   let file = join(ROOT, rel);
   const missing = !existsSync(file) || statSync(file).isDirectory();
 
@@ -79,4 +84,4 @@ const server = createServer((req, res) => {
   createReadStream(file).pipe(res);
 });
 
-server.listen(PORT, () => console.log(`serving dist/ with Cloudflare Pages _headers on http://localhost:${PORT}`));
+server.listen(PORT, () => console.log('serving dist/ with Cloudflare Pages _headers on http://localhost:' + PORT));
