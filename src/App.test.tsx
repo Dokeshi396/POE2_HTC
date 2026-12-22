@@ -40,6 +40,18 @@ beforeEach(() => {
 });
 afterEach(() => { window.location.hash = ''; });
 
+describe('the app shell', () => {
+  it('opens directly into the focused crafting workspace without public-site controls', () => {
+    render(<App />);
+    expect(screen.getByRole('heading', { level: 1, name: 'EXILE CRAFT' })).toBeInTheDocument();
+    expect(screen.getByText('the crafting lab')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Rate the app/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /What do you want next/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Report a problem/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Join the Discord/i })).not.toBeInTheDocument();
+  });
+});
+
 describe('the league notice', () => {
   it('sits above the lab and the guide, on every tab', () => {
     render(<App />);
