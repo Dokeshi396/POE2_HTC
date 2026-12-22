@@ -43,13 +43,13 @@
     <!-- Canonical URL -->
     
     
-    <!-- Caching is set by real response headers in vercel.json, not here: browsers ignore
+    <!-- Caching is set by real response headers in public/_headers for Cloudflare Pages, not here: browsers ignore
          http-equiv Cache-Control for the document and never applied it to subresources at all. The
          tags that used to sit here said "no-store", which is the opposite of what this site wants —
          every asset filename is content-hashed, so they can be cached forever and only index.html
          needs revalidating. A 3.1 MB mods.json re-downloaded on every visit was the cost. -->
 
-    <!-- The Content-Security-Policy is a REAL RESPONSE HEADER, set in vercel.json — not a meta tag.
+    <!-- The Content-Security-Policy is a REAL RESPONSE HEADER, set in public/_headers for Cloudflare Pages — not a meta tag.
          A meta CSP silently ignores `frame-ancestors`, so the one that used to live here never
          stopped anyone iframing the site; and being part of the document it applied in dev too, so
          the ws://localhost allowances Vite's HMR needs were shipping to production and could not be
@@ -87,9 +87,9 @@
         </p>
         <ul style="line-height:1.7;padding-left:1.1rem;margin:0 0 1rem">
           <li>Планирование крафта с чистой базы или с уже имеющегося предмета</li>
-          <li>Ручной выбор модификаторов и автоматические рекомендации</li>
-          <li>Сравнение маршрутов по вероятности и ожидаемой стоимости</li>
-          <li>Пошаговое продолжение крафта после каждого результата</li>
+          <li>Ручной выбор целевых модификаторов и их тиров</li>
+          <li>Сравнение маршрутов по вероятности и стоимости</li>
+          <li>Продолжение расчёта с уже имеющегося предмета</li>
         </ul>
         <p style="line-height:1.6;margin:0">
           Приложение работает в браузере и не требует регистрации.
